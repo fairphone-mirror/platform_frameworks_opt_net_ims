@@ -1738,8 +1738,12 @@ public class ImsManager implements FeatureUpdates {
      * Push configuration updates to the ImsService implementation.
      */
     public void updateImsServiceConfig() {
+        int subId = getSubId();
+        if (!SubscriptionManager.from(mContext).isActiveSubId(subId)) {
+            log("updateImsServiceConfigForSlot: subId not active: " + subId);
+            return;
+        }
         try {
-            int subId = getSubId();
             if (!isSubIdValid(subId)) {
                 loge("updateImsServiceConfig: invalid sub id, skipping!");
                 return;
@@ -1928,6 +1932,7 @@ public class ImsManager implements FeatureUpdates {
                 + ", mode = " + mode
                 + ", provisioned = " + isProvisioned
                 + ", roaming = " + roaming
+                + ", isNetworkRoaming = " + isNetworkRoaming
                 + ", isFeatureOn = " + isFeatureOn
                 + ", isNonTtyWifi = " + isNonTty);
 
