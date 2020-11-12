@@ -24,6 +24,8 @@ import static android.telephony.ims.feature.RcsFeature.RcsImsCapabilities.CAPABI
 import static android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_IWLAN;
 import static android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_LTE;
 
+import static com.android.ims.ImsPrefs.Key.PRF_ROW_TURN_OFF_WFC_AND_WoLTE;
+
 import android.annotation.NonNull;
 import android.app.PendingIntent;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -72,7 +74,9 @@ import android.telephony.ims.stub.ImsCallSessionImplBase;
 import android.telephony.ims.stub.ImsConfigImplBase;
 import android.telephony.ims.stub.ImsRegistrationImplBase;
 import android.util.SparseArray;
+import android.util.Log;
 
+import com.android.ims.ImsPrefs;
 import com.android.ims.internal.IImsCallSession;
 import com.android.ims.internal.IImsServiceFeatureCallback;
 import com.android.internal.annotations.VisibleForTesting;
@@ -1819,6 +1823,72 @@ public class ImsManager implements FeatureUpdates {
                 capability != MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_CALL_COMPOSER;
     }
 
+    private void turnOffVoLTEandVoWiFi() {
+        setWfcSetting(false);
+        setEnhanced4gLteModeSetting(false);
+    }
+
+    // List MMC/MNC numerics for which we are not using the default ROW IMS configuration. The lists
+    // come from the device's CarrierConfig overlays.
+    private static final int[] NOT_ROW_MCCMNC2_TABLE = {
+        20201, 20202, 20205, 20402, 20404, 20408, 20412, 20416, 20420, 20469, 20601, 20610, 20801,
+        20802, 20809, 20810, 20811, 20813, 20820, 20821, 20829, 20888, 20891, 21401, 21403, 21406,
+        21409, 21411, 21630, 21901, 22201, 22210, 22610, 22801, 23001, 23003, 23099, 23203, 23205,
+        23207, 23210, 23302, 23304, 23412, 23410, 23411, 23415, 23420, 23430, 23431, 23432, 23433,
+        23434, 23438, 23457, 23501, 23502, 23591, 23594, 23801, 23802, 23806, 23810, 24001, 24002,
+        24007, 24008, 24010, 24201, 24202, 24205, 24212, 24405, 24406, 24421, 25002, 26002, 26003,
+        26005, 26034, 26201, 26202, 26203, 26205, 26206, 26207, 26208, 26209, 26211, 26801, 26803,
+        28602, 27201
+    };
+
+    private static final int[] NOT_ROW_MCCMNC3_TABLE = {
+        31000, 310030, 310070, 310080, 310090, 310150, 310170, 310280, 310380, 310410, 310560,
+        310680, 310980, 310160, 310260, 310200, 310210, 310220, 310230, 310240, 310250, 310270,
+        310300, 310310, 310490, 310530, 310580, 310590, 310640, 310660, 310800, 31100, 311180,
+        311480, 312530, 312670, 313100, 313110, 313120, 313130, 313140, 310120
+    };
+    private static final int[] NOT_ROW_MCCMNC4_TABLE = {
+        46692, 46601, 405840, 405854, 405855, 405856, 405857, 405858, 405859, 405860, 405861,
+        405862, 405863, 405864, 405865, 405866, 405867, 405868, 405869, 405870, 405871, 405872,
+        405873, 405874, 44010, 44020, 44050, 44051, 45005, 45006, 45008, 45400, 45403, 45404, 45431,
+        45502, 45507, 46000, 46001, 46002, 46003, 46004, 46005, 46006, 46007, 46008, 46009, 46010,
+        46011, 46012
+    };
+
+    private boolean isROWMccMnc() {
+        final TelephonyManager tm =
+                (TelephonyManager) mContext.getSystemService(Context.TELEPHONY_SERVICE);
+        final String imsi = tm.getSubscriberId();
+        if (imsi == null) {
+            Log.w(TAG, "imsi is null!!!");
+            return false;
+        }
+
+        if (imsi.startsWith("2")) {
+            for (int mmcMnc : NOT_ROW_MCCMNC2_TABLE) {
+                if (imsi.startsWith(String.valueOf(mmcMnc))) {
+                    Log.i(TAG, "isROWConfig (2): NOT ROW config, matching MMC/MNC: " + mmcMnc);
+                    return false;
+                }
+            }
+        } else if (imsi.startsWith("3")) {
+            for (int mmcMnc : NOT_ROW_MCCMNC3_TABLE) {
+                if (imsi.startsWith(String.valueOf(mmcMnc))) {
+                    Log.i(TAG, "isROWConfig (3): NOT ROW config, matching MMC/MNC: " + mmcMnc);
+                    return false;
+                }
+            }
+        } else if (imsi.startsWith("4")) {
+            for (int mmcMnc : NOT_ROW_MCCMNC4_TABLE) {
+                if (imsi.startsWith(String.valueOf(mmcMnc))) {
+                    Log.i(TAG, "isROWConfig (4): NOT ROW config, matching MMC/MNC: " + mmcMnc);
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     /**
      * Update VoLTE config
      */
@@ -1853,6 +1923,22 @@ public class ImsManager implements FeatureUpdates {
             request.addCapabilitiesToDisableForTech(
                     MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
                     ImsRegistrationImplBase.REGISTRATION_TECH_NR);
+        }
+
+        boolean turnOffWo = ImsPrefs.getBoolean(mContext, PRF_ROW_TURN_OFF_WFC_AND_WoLTE, false);
+        Log.d(TAG, "updateVoiceCellFeatureValue available: " + available);
+        Log.d(TAG, "updateVoiceCellFeatureValue enabled: " + enabled);
+        Log.d(TAG, "updateVoiceCellFeatureValue turnOffWo: " + turnOffWo);
+        if (!turnOffWo) {
+            if (!available && !enabled) {
+                ImsPrefs.putBoolean(mContext, PRF_ROW_TURN_OFF_WFC_AND_WoLTE, true);
+            } else {
+                if (isROWMccMnc()) {
+                    Log.w(TAG, "isROWConfig: true. Turning off VoLTE and VoWiFi");
+                    ImsPrefs.putBoolean(mContext, PRF_ROW_TURN_OFF_WFC_AND_WoLTE, true);
+                    turnOffVoLTEandVoWiFi();
+                }
+            }
         }
     }
 
