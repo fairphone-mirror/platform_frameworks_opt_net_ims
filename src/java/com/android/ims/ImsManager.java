@@ -523,9 +523,10 @@ public class ImsManager implements IFeatureConnector {
             return true;
         }
 
-        return mContext.getResources().getBoolean(
+        // modify by T2M.dengxiangyu for FP4-61 2021-04-14
+        return /*mContext.getResources().getBoolean(
                 com.android.internal.R.bool.config_device_volte_available)
-                && getBooleanCarrierConfig(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL)
+                && */getBooleanCarrierConfig(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL)
                 && isGbaValid();
     }
 
@@ -673,8 +674,9 @@ public class ImsManager implements IFeatureConnector {
             return true;
         }
 
-        return mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_device_vt_available) &&
+        // modify by T2M.dengxiangyu for FP4-61 2021-04-14
+        return /*mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_device_vt_available) &&*/
                 getBooleanCarrierConfig(CarrierConfigManager.KEY_CARRIER_VT_AVAILABLE_BOOL) &&
                 isGbaValid();
     }
@@ -703,9 +705,15 @@ public class ImsManager implements IFeatureConnector {
                 getSubId(), SubscriptionManager.VT_IMS_ENABLED,
                 SUB_PROPERTY_NOT_INITIALIZED, mContext);
 
-        // If it's never set, by default we return true.
-        return (setting == SUB_PROPERTY_NOT_INITIALIZED
-                || setting == ProvisioningManager.PROVISIONING_VALUE_ENABLED);
+        // add by T2M.dengxiangyu for FP4-61 2021-04-14 begin
+        // If it's never set, by default we return from carrier config
+        if (setting == SUB_PROPERTY_NOT_INITIALIZED) {
+            return getBooleanCarrierConfig(
+                    CarrierConfigManager.KEY_VT_IMS_ENABLED_BOOLEAN);
+        } else {
+            return setting == ProvisioningManager.PROVISIONING_VALUE_ENABLED;
+        }
+        // add by T2M.dengxiangyu for FP4-61 2021-04-14 end
     }
 
     /**
@@ -1193,8 +1201,9 @@ public class ImsManager implements IFeatureConnector {
             return true;
         }
 
-        return mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_device_wfc_ims_available) &&
+        // modify by T2M.dengxiangyu for FP4-61 2021-04-14
+        return /*mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_device_wfc_ims_available) &&*/
                 getBooleanCarrierConfig(
                         CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL) &&
                 isGbaValid();
