@@ -673,6 +673,12 @@ public class ImsManager implements IFeatureConnector {
                         PROPERTY_DBG_VT_AVAIL_OVERRIDE, SYSTEM_PROPERTY_NOT_SET) == 1) {
             return true;
         }
+        //[Bug]-Modify-begin by shaopan.tang 2021-06-15 [FP4-870]Disable VT
+        else {
+            log("isVtEnabledByPlatform: DisableVT");
+            return false;
+        }
+        //[Bug]-Modify-end by shaopan.tang
 
         // modify by T2M.dengxiangyu for FP4-61 2021-04-14
         return /*mContext.getResources().getBoolean(
