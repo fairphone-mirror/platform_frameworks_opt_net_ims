@@ -35,6 +35,7 @@ import android.provider.Settings;
 import android.telecom.TelecomManager;
 import android.telephony.AccessNetworkConstants;
 import android.telephony.CarrierConfigManager;
+import android.telephony.SubscriptionInfo;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyFrameworkInitializer;
 import android.telephony.TelephonyManager;
@@ -72,6 +73,7 @@ import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ConcurrentLinkedDeque;
@@ -248,6 +250,7 @@ public class ImsManager implements IFeatureConnector {
     private Context mContext;
     private CarrierConfigManager mConfigManager;
     private int mPhoneId;
+    private boolean mIsUserAgentAssigned = false;
     private @Nullable MmTelFeatureConnection mMmTelFeatureConnection = null;
     private boolean mConfigUpdated = false;
 
@@ -1322,6 +1325,49 @@ public class ImsManager implements IFeatureConnector {
         Rlog.e(TAG, "updateImsServiceConfig: ImsManager null, returning without update.");
     }
 
+    private void updateImsUserAgentString() {
+        SubscriptionManager subManager = (SubscriptionManager) mContext.getSystemService(
+                Context.TELEPHONY_SUBSCRIPTION_SERVICE);
+        List<SubscriptionInfo> subscriptionInfoList = subManager.getActiveSubscriptionInfoList();
+
+        /* Update User Agent only one time per sim slot.
+         * On FP3, SIM cards cannot change while the phone is booted.
+         *
+         * No need to set User Agent if no SIM card present */
+        if (mIsUserAgentAssigned == true || subscriptionInfoList.size() == 0) {
+            return;
+        }
+
+        SubscriptionInfo subInfo;
+        if (subscriptionInfoList.size() > 1) {
+            /* If two SIM cards are present */
+            subInfo = subscriptionInfoList.get(mPhoneId);
+        } else {
+            subInfo = subscriptionInfoList.get(0);
+        }
+
+        if (subInfo == null) {
+            return;
+        }
+
+        /* Use Build ID as default User Agent */
+        String userAgent = SystemProperties.get("ro.build.id", "UNKNOWN_BUILD");
+
+        /* Set user agent on modem. */
+        try {
+            int callResult = getConfigInterface().setConfig(
+                ProvisioningManager.KEY_REGISTRATION_DOMAIN_NAME, userAgent);
+            if (callResult == ImsConfig.OperationStatusConstants.SUCCESS) {
+                mIsUserAgentAssigned = true;
+                log("updateImsUserAgentString: Successfully set to " + userAgent);
+            } else {
+                loge("updateImsUserAgentString: Failed setting to " + userAgent);
+            }
+        } catch (java.lang.Exception e) {
+            loge("updateImsUserAgentString: Failed setting to " + userAgent + ": ", e);
+        }
+    }
+
     /**
      * Sync carrier config and user settings with ImsConfigImplBase implementation.
      *
@@ -1349,6 +1395,7 @@ public class ImsManager implements IFeatureConnector {
                         mConfigManager.getConfigByComponentForSubId(
                                 CarrierConfigManager.Ims.KEY_PREFIX, getSubId());
 
+                updateImsUserAgentString();
                 updateImsCarrierConfigs(imsCarrierConfigs);
 
                 // Note: currently the order of updates is set to produce different order of
