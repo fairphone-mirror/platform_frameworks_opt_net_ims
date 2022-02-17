@@ -1699,8 +1699,16 @@ public class ImsManager implements FeatureUpdates {
         String userAgent = SystemProperties.get("ro.build.id", "UNKNOWN_BUILD");
 
         /* Modify User Agent based on operator requirement */
-        // final int mcc = subInfo.getMcc();
-        // final int mnc = subInfo.getMnc();
+        final int mcc = subInfo.getMcc();
+        final int mnc = subInfo.getMnc();
+        log("updateImsUserAgentString for mcc " + mcc + ", mnc " + mnc);
+
+        // Telenor Sweden
+        if (mcc == 240 && mnc == 8) {
+            // Vendor and model name needs to be part of the UA. Keep the format consistent with
+            // values used on this network in the past.
+            userAgent = "Fairphone_FP3_" + userAgent;
+        }
 
         /* Set user agent on modem. */
         try {
