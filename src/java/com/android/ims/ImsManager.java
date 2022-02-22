@@ -329,6 +329,13 @@ public class ImsManager implements IFeatureConnector {
                 SUB_PROPERTY_NOT_INITIALIZED, mContext);
         boolean onByDefault = getBooleanCarrierConfig(
                 CarrierConfigManager.KEY_ENHANCED_4G_LTE_ON_BY_DEFAULT_BOOL);
+        // modify by T2M.zhang renjie for FP4-3470 22-2-22 begin
+        boolean ims_debug_enabled = Settings.Global.getInt(mContext.getContentResolver(), "ims_enable_settings",0) == 1;
+
+        if (ims_debug_enabled && (setting != SUB_PROPERTY_NOT_INITIALIZED)){
+            return (setting == ProvisioningManager.PROVISIONING_VALUE_ENABLED);
+        }
+        // modify by T2M.zhang renjie for FP4-3470 22-2-22 end
 
         // If Enhanced 4G LTE Mode is uneditable, hidden or not initialized, we use the default
         // value
@@ -370,12 +377,17 @@ public class ImsManager implements IFeatureConnector {
         }
         int subId = getSubId();
         // If editable=false or hidden=true, we must keep default advanced 4G mode.
-        if (!getBooleanCarrierConfig(CarrierConfigManager.KEY_EDITABLE_ENHANCED_4G_LTE_BOOL) ||
+
+        // modify by T2M.zhang renjie for FP4-3470 22-2-22 begin
+        boolean ims_debug_enabled = Settings.Global.getInt(mContext.getContentResolver(), "ims_enable_settings",0) == 1;
+        if (ims_debug_enabled){
+            // do nothing.
+        }else if (!getBooleanCarrierConfig(CarrierConfigManager.KEY_EDITABLE_ENHANCED_4G_LTE_BOOL) ||
                 getBooleanCarrierConfig(CarrierConfigManager.KEY_HIDE_ENHANCED_4G_LTE_BOOL)) {
             enabled = getBooleanCarrierConfig(
                     CarrierConfigManager.KEY_ENHANCED_4G_LTE_ON_BY_DEFAULT_BOOL);
         }
-
+        // modify by T2M.zhang renjie for FP4-3470 22-2-22 end
         int prevSetting = SubscriptionManager.getIntegerSubscriptionProperty(subId,
                 SubscriptionManager.ENHANCED_4G_MODE_ENABLED, SUB_PROPERTY_NOT_INITIALIZED,
                 mContext);
