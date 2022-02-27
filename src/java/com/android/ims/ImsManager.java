@@ -1681,16 +1681,26 @@ public class ImsManager implements FeatureUpdates {
     }
 
     private void updateImsUserAgentString() {
-        /* Update User Agent only one time per sim slot.
-         * On FP3, SIM cards cannot change while the phone is booted. */
-        if (mIsUserAgentAssigned == true) {
-            return;
-        }
-
         SubscriptionManager subManager = (SubscriptionManager) mContext.getSystemService(
                 Context.TELEPHONY_SUBSCRIPTION_SERVICE);
         List<SubscriptionInfo> subscriptionInfoList = subManager.getActiveSubscriptionInfoList();
-        final SubscriptionInfo subInfo = subscriptionInfoList.get(mPhoneId);
+
+        /* Update User Agent only one time per sim slot.
+         * On FP3, SIM cards cannot change while the phone is booted.
+         *
+         * No need to set User Agent if no SIM card present */
+        if (mIsUserAgentAssigned == true || subscriptionInfoList.size() == 0) {
+            return;
+        }
+
+        SubscriptionInfo subInfo;
+        if (subscriptionInfoList.size() > 1) {
+            /* If two SIM cards are present */
+            subInfo = subscriptionInfoList.get(mPhoneId);
+        } else {
+            subInfo = subscriptionInfoList.get(0);
+        }
+
         if (subInfo == null) {
             return;
         }
