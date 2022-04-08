@@ -110,6 +110,8 @@ public class ImsManager implements FeatureUpdates {
     public static final String PROPERTY_DBG_ALLOW_IMS_OFF_OVERRIDE = "persist.dbg.allow_ims_off";
     public static final int PROPERTY_DBG_ALLOW_IMS_OFF_OVERRIDE_DEFAULT = 0;
 
+    private static final String KEY_HIDE_WFC_IMS_BOOL = "hide_wfc_ims_bool";
+
     /**
      * The result code to be sent back with the incoming call {@link PendingIntent}.
      * @see #open(MmTelFeature.Listener)
@@ -1546,6 +1548,13 @@ public class ImsManager implements FeatureUpdates {
      * configuration settings which must be done correctly).
      */
     public boolean isWfcEnabledByPlatform() {
+        boolean hideWfcCalling = getBooleanCarrierConfig(KEY_HIDE_WFC_IMS_BOOL);
+        if (hideWfcCalling) {
+            /* Show this settings if the VoWIFI can be enabled by this device
+             * and the carrier app doesn't set hide_wfc_ims_bool to false.
+             */
+            return false;
+        }
         // We first read the per slot value. If doesn't exist, we read the general value. If still
         // doesn't exist, we use the hardcoded default value.
         if (SystemProperties.getInt(PROPERTY_DBG_WFC_AVAIL_OVERRIDE +
