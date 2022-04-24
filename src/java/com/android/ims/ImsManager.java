@@ -329,6 +329,13 @@ public class ImsManager implements IFeatureConnector {
                 SUB_PROPERTY_NOT_INITIALIZED, mContext);
         boolean onByDefault = getBooleanCarrierConfig(
                 CarrierConfigManager.KEY_ENHANCED_4G_LTE_ON_BY_DEFAULT_BOOL);
+        // modify by T2M.zhang renjie for FP4-3470 22-2-22 begin
+        boolean ims_debug_enabled = Settings.Global.getInt(mContext.getContentResolver(), "ims_enable_settings",0) == 1;
+
+        if (ims_debug_enabled && (setting != SUB_PROPERTY_NOT_INITIALIZED)){
+            return (setting == ProvisioningManager.PROVISIONING_VALUE_ENABLED);
+        }
+        // modify by T2M.zhang renjie for FP4-3470 22-2-22 end
 
         // If Enhanced 4G LTE Mode is uneditable, hidden or not initialized, we use the default
         // value
@@ -370,12 +377,17 @@ public class ImsManager implements IFeatureConnector {
         }
         int subId = getSubId();
         // If editable=false or hidden=true, we must keep default advanced 4G mode.
-        if (!getBooleanCarrierConfig(CarrierConfigManager.KEY_EDITABLE_ENHANCED_4G_LTE_BOOL) ||
+
+        // modify by T2M.zhang renjie for FP4-3470 22-2-22 begin
+        boolean ims_debug_enabled = Settings.Global.getInt(mContext.getContentResolver(), "ims_enable_settings",0) == 1;
+        if (ims_debug_enabled){
+            // do nothing.
+        }else if (!getBooleanCarrierConfig(CarrierConfigManager.KEY_EDITABLE_ENHANCED_4G_LTE_BOOL) ||
                 getBooleanCarrierConfig(CarrierConfigManager.KEY_HIDE_ENHANCED_4G_LTE_BOOL)) {
             enabled = getBooleanCarrierConfig(
                     CarrierConfigManager.KEY_ENHANCED_4G_LTE_ON_BY_DEFAULT_BOOL);
         }
-
+        // modify by T2M.zhang renjie for FP4-3470 22-2-22 end
         int prevSetting = SubscriptionManager.getIntegerSubscriptionProperty(subId,
                 SubscriptionManager.ENHANCED_4G_MODE_ENABLED, SUB_PROPERTY_NOT_INITIALIZED,
                 mContext);
@@ -523,9 +535,10 @@ public class ImsManager implements IFeatureConnector {
             return true;
         }
 
-        return mContext.getResources().getBoolean(
+        // modify by T2M.dengxiangyu for FP4-61 2021-04-14
+        return /*mContext.getResources().getBoolean(
                 com.android.internal.R.bool.config_device_volte_available)
-                && getBooleanCarrierConfig(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL)
+                && */getBooleanCarrierConfig(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL)
                 && isGbaValid();
     }
 
@@ -672,11 +685,18 @@ public class ImsManager implements IFeatureConnector {
                         PROPERTY_DBG_VT_AVAIL_OVERRIDE, SYSTEM_PROPERTY_NOT_SET) == 1) {
             return true;
         }
+        //[Bug]-Modify-begin by shaopan.tang 2021-06-15 [FP4-870]Disable VT
+        else {
+            log("isVtEnabledByPlatform: DisableVT");
+            return false;
+        }
+        //[Bug]-Modify-end by shaopan.tang
 
-        return mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_device_vt_available) &&
-                getBooleanCarrierConfig(CarrierConfigManager.KEY_CARRIER_VT_AVAILABLE_BOOL) &&
-                isGbaValid();
+        // modify by T2M.dengxiangyu for FP4-61 2021-04-14
+        //return /*mContext.getResources().getBoolean(
+                //com.android.internal.R.bool.config_device_vt_available) &&*/
+                //getBooleanCarrierConfig(CarrierConfigManager.KEY_CARRIER_VT_AVAILABLE_BOOL) &&
+                //isGbaValid();
     }
 
     /**
@@ -703,9 +723,15 @@ public class ImsManager implements IFeatureConnector {
                 getSubId(), SubscriptionManager.VT_IMS_ENABLED,
                 SUB_PROPERTY_NOT_INITIALIZED, mContext);
 
-        // If it's never set, by default we return true.
-        return (setting == SUB_PROPERTY_NOT_INITIALIZED
-                || setting == ProvisioningManager.PROVISIONING_VALUE_ENABLED);
+        // add by T2M.dengxiangyu for FP4-61 2021-04-14 begin
+        // If it's never set, by default we return from carrier config
+        if (setting == SUB_PROPERTY_NOT_INITIALIZED) {
+            return getBooleanCarrierConfig(
+                    CarrierConfigManager.KEY_VT_IMS_ENABLED_BOOLEAN);
+        } else {
+            return setting == ProvisioningManager.PROVISIONING_VALUE_ENABLED;
+        }
+        // add by T2M.dengxiangyu for FP4-61 2021-04-14 end
     }
 
     /**
@@ -1193,8 +1219,9 @@ public class ImsManager implements IFeatureConnector {
             return true;
         }
 
-        return mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_device_wfc_ims_available) &&
+        // modify by T2M.dengxiangyu for FP4-61 2021-04-14
+        return /*mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_device_wfc_ims_available) &&*/
                 getBooleanCarrierConfig(
                         CarrierConfigManager.KEY_CARRIER_WFC_IMS_AVAILABLE_BOOL) &&
                 isGbaValid();
