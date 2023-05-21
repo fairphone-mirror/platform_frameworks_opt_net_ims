@@ -970,18 +970,11 @@ public class ImsManager implements FeatureUpdates {
             return true;
         }
 
-        //[Bug]-Modify-begin by shaopan.tang 2021-06-15 [FP4-870]Disable VT
-        else {
-            log("isVtEnabledByPlatform: DisableVT");
-            return false;
-        }
-        //[Bug]-Modify-end by shaopan.tang
-
         // modify by T2M.dengxiangyu for FP4-61 2021-04-14
-        //return /*mContext.getResources().getBoolean(
-                //com.android.internal.R.bool.config_device_vt_available) &&*/
-                //getBooleanCarrierConfig(CarrierConfigManager.KEY_CARRIER_VT_AVAILABLE_BOOL) &&
-                //isGbaValid();
+        return /*mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_device_vt_available) &&*/
+                getBooleanCarrierConfig(CarrierConfigManager.KEY_CARRIER_VT_AVAILABLE_BOOL) &&
+                isGbaValid();
     }
 
     /**
