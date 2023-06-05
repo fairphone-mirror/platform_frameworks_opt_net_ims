@@ -1721,6 +1721,14 @@ public class ImsManager implements FeatureUpdates {
             // Vendor and model name needs to be part of the UA. Keep the format consistent with
             // values used on this network in the past.
             userAgent = "Fairphone_FP3_" + userAgent;
+        } else if (("208".equals(mcc) && "01".equals(mnc)) // Orange France
+                || ("214".equals(mcc) && "03".equals(mnc))) { // Orange Spain
+            userAgent =
+                    "PRD-IR92/12 term-Fairphone/FP3-"
+                            + userAgent
+                            + " device-type/smart-phone mno-custom/"
+                            + mcc
+                            + mnc;
         }
 
         /* Set user agent on modem. */
