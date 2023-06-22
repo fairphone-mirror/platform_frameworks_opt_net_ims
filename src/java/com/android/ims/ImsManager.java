@@ -1713,12 +1713,12 @@ public class ImsManager implements FeatureUpdates {
         String userAgent = SystemProperties.get("ro.build.id", "UNKNOWN_BUILD");
 
         /* Modify User Agent based on operator requirement */
-        final int mcc = subInfo.getMcc();
-        final int mnc = subInfo.getMnc();
+        final String mcc = subInfo.getMccString();
+        final String mnc = subInfo.getMncString();
         log("updateImsUserAgentString for mcc " + mcc + ", mnc " + mnc);
 
         // Telenor Sweden
-        if (mcc == 240 && mnc == 8) {
+        if ("240".equals(mcc) && "08".equals(mnc)) {
             // Vendor and model name needs to be part of the UA. Keep the format consistent with
             // values used on this network in the past.
             userAgent = "Fairphone_FP3_" + userAgent;
