@@ -1723,7 +1723,8 @@ public class ImsManager implements FeatureUpdates {
             // values used on this network in the past.
             userAgent = "Fairphone_FP3_" + userAgent;
         } else if (("208".equals(mcc) && "01".equals(mnc)) // Orange France
-                || ("214".equals(mcc) && "03".equals(mnc))) { // Orange Spain
+                || ("214".equals(mcc) && "03".equals(mnc)) // Orange Spain
+                || ("208".equals(mcc) && "10".equals(mnc))) { // SFR France
             userAgent =
                     "PRD-IR92/12 term-Fairphone/FP3-"
                             + userAgent
