@@ -233,6 +233,20 @@ public class ImsManager implements FeatureUpdates {
             KEY_VOIMS_OPT_IN_STATUS
     };
 
+    private static final String[] EE_NUMERICS = {
+        "23430",
+    };
+
+    private static final String[] ORANGE_NUMERICS = {
+        "20610", // Belgium
+        "20801", // France
+        "21403", // Spain
+        "22610", // Romania
+        "23101", // Slovakia
+        "23105", // Slovakia
+        "26003", // Poland
+    };
+
     /**
      * Create a Lazy Executor that is not instantiated for this instance unless it is used. This
      * is to stop threads from being started on ImsManagers that are created to do simple tasks.
@@ -1708,27 +1722,19 @@ public class ImsManager implements FeatureUpdates {
             return;
         }
 
-        /* Use Build ID as default User Agent */
-        String userAgent = SystemProperties.get("ro.build.id", "UNKNOWN_BUILD");
-
         /* Modify User Agent based on operator requirement */
-        final String mcc = subInfo.getMccString();
-        final String mnc = subInfo.getMncString();
-        log("updateImsUserAgentString for mcc " + mcc + ", mnc " + mnc);
-
-        // Telenor Sweden
-        if ("240".equals(mcc) && "08".equals(mnc)) {
-            // Vendor and model name needs to be part of the UA. Keep the format consistent with
-            // values used on this network in the past.
-            userAgent = "Fairphone_FP3_" + userAgent;
-        } else if (("208".equals(mcc) && "01".equals(mnc)) // Orange France
-                || ("214".equals(mcc) && "03".equals(mnc))) { // Orange Spain
-            userAgent =
-                    "PRD-IR92/12 term-Fairphone/FP3-"
-                            + userAgent
-                            + " device-type/smart-phone mno-custom/"
-                            + mcc
-                            + mnc;
+        final String numeric = subInfo.getMccString() + subInfo.getMncString();
+        log("updateImsUserAgentString for mcc/mnc: " + numeric);
+        String userAgent;
+        if (Arrays.asList(EE_NUMERICS).contains(numeric)) {
+            final String userAgentFmt = "Fairphone %s Android%s";
+            userAgent = String.format(userAgentFmt, Build.DEVICE, Build.VERSION.RELEASE);
+        } else if (Arrays.asList(ORANGE_NUMERICS).contains(numeric)) {
+            final String userAgentFmt = "PRD-IR92/12 term-Fairphone/%s_%s";
+            userAgent = String.format(userAgentFmt, Build.DEVICE, Build.ID);
+        } else {
+            final String userAgentFmt = "QCIMS_Fairphone_%s_%s";
+            userAgent = String.format(userAgentFmt, Build.DEVICE, Build.ID);
         }
 
         /* Set user agent on modem. */
