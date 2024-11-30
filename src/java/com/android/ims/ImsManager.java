@@ -993,8 +993,8 @@ public class ImsManager implements FeatureUpdates {
             return true;
         }
 
-        return mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_device_vt_available) &&
+        return /*mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_device_vt_available) &&*/
                 getBooleanCarrierConfig(CarrierConfigManager.KEY_CARRIER_VT_AVAILABLE_BOOL) &&
                 isGbaValid();
     }
