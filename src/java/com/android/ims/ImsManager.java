@@ -594,15 +594,19 @@ public class ImsManager implements FeatureUpdates {
                 SUB_PROPERTY_NOT_INITIALIZED);
         boolean onByDefault = getBooleanCarrierConfig(
                 CarrierConfigManager.KEY_ENHANCED_4G_LTE_ON_BY_DEFAULT_BOOL);
-        boolean isUiUnEditable =
-                !getBooleanCarrierConfig(CarrierConfigManager.KEY_EDITABLE_ENHANCED_4G_LTE_BOOL)
-                || getBooleanCarrierConfig(CarrierConfigManager.KEY_HIDE_ENHANCED_4G_LTE_BOOL);
+        //[BUG]-Modify begin by shaopan.tang 2025-03-26 FPS-1443 Volte switch did not work normally
+        boolean ims_enabled = Settings.Global.getInt(mContext.getContentResolver(), "ims_enable_settings",0) == 1;
+        boolean isUiUnEditable = !ims_enabled &&
+        //[BUG]-Modify end by shaopan.tang
+                (!getBooleanCarrierConfig(CarrierConfigManager.KEY_EDITABLE_ENHANCED_4G_LTE_BOOL)
+                || getBooleanCarrierConfig(CarrierConfigManager.KEY_HIDE_ENHANCED_4G_LTE_BOOL));
         boolean isSettingNotInitialized = setting == SUB_PROPERTY_NOT_INITIALIZED;
 
         // If Enhanced 4G LTE Mode is uneditable, hidden, not initialized and VoIMS opt-in disabled
         // we use the default value. If VoIMS opt-in is enabled, we will always allow the user to
         // change the IMS enabled setting.
         if ((isUiUnEditable || isSettingNotInitialized) && !isVoImsOptInEnabled()) {
+            log("isEnhanced4gLteModeSettingEnabledByUser isUiUnEditable " + isUiUnEditable + " ims_enabled " + ims_enabled);
             return onByDefault;
         } else {
             return (setting == ProvisioningManager.PROVISIONING_VALUE_ENABLED);
