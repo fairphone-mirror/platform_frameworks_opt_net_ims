@@ -2741,11 +2741,24 @@ public class ImsManager implements FeatureUpdates {
                 + isActiveSubscriptionPresent);
         int defaultRttMode =
                 getIntCarrierConfig(CarrierConfigManager.KEY_DEFAULT_RTT_MODE_INT);
-        logi("defaultRttMode = " + defaultRttMode);
+        int defaultRttOperationMode =
+                getIntCarrierConfig(CarrierConfigManager.KEY_DEFAULT_RTT_OPERATION_MODE_INT);
+        int rttMode = mSettingsProxy.getSecureIntSetting(mContext.getContentResolver(),
+                Settings.Secure.RTT_CALLING_MODE + convertRttPhoneId(mPhoneId), defaultRttMode);
+        int rttOperationMode = mSettingsProxy.getSecureIntSetting(mContext.getContentResolver(),
+                "dialer_rtt_configuration" + convertRttPhoneId(mPhoneId), defaultRttOperationMode);
+        logi("defaultRttMode = " + defaultRttMode + " , rttMode = " + rttMode);
+        logi("defaultRttOperationMode = " + defaultRttOperationMode + " rttOperationMode = " + rttOperationMode);
         if (isCarrierSupported || !isActiveSubscriptionPresent) {
             setRttConfig(true);
-            mSettingsProxy.putSecureIntSetting(mContext.getContentResolver(),
-                    Settings.Secure.RTT_CALLING_MODE + convertRttPhoneId(mPhoneId), defaultRttMode);
+            if (rttMode == defaultRttMode){
+                mSettingsProxy.putSecureIntSetting(mContext.getContentResolver(),
+                         Settings.Secure.RTT_CALLING_MODE + convertRttPhoneId(mPhoneId), defaultRttMode);
+            }
+            if (rttOperationMode == defaultRttOperationMode){
+                mSettingsProxy.putSecureIntSetting(mContext.getContentResolver(),
+                        "dialer_rtt_configuration" + convertRttPhoneId(mPhoneId), defaultRttOperationMode);
+            }
             return true;
         }
         return false;
