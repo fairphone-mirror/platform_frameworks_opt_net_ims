@@ -2779,14 +2779,14 @@ public class ImsManager implements FeatureUpdates {
         logi("defaultRttOperationMode = " + defaultRttOperationMode + " rttOperationMode = " + rttOperationMode);
         if (isCarrierSupported || !isActiveSubscriptionPresent) {
             setRttConfig(true);
-            if (rttMode == defaultRttMode){
+            //if (rttMode == defaultRttMode){
                 mSettingsProxy.putSecureIntSetting(mContext.getContentResolver(),
                          Settings.Secure.RTT_CALLING_MODE + convertRttPhoneId(mPhoneId), defaultRttMode);
-            }
-            if (rttOperationMode == defaultRttOperationMode){
+            //}
+            //if (rttOperationMode == defaultRttOperationMode){
                 mSettingsProxy.putSecureIntSetting(mContext.getContentResolver(),
                         "dialer_rtt_configuration" + convertRttPhoneId(mPhoneId), defaultRttOperationMode);
-            }
+            //}
             return true;
         }
         return false;
