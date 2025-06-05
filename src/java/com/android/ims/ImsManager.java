@@ -2681,12 +2681,15 @@ public class ImsManager implements FeatureUpdates {
         }
     }
 
+    //[BUG]-Modify begin by shaopan.tang 2025-06-05 FP5V-1005 RTT mode set to not visible
     private boolean updateRttConfigValue() {
         // If there's no active sub anywhere on the device, enable RTT on the modem so that
         // the device can make an emergency call.
 
         boolean isActiveSubscriptionPresent = isActiveSubscriptionPresent();
         boolean isCarrierSupported =
+                getBooleanCarrierConfig(CarrierConfigManager.KEY_RTT_SUPPORTED_BOOL);
+        /*boolean isCarrierSupported =
                 getBooleanCarrierConfig(CarrierConfigManager.KEY_RTT_SUPPORTED_BOOL)
                 || !isActiveSubscriptionPresent;
 
@@ -2705,15 +2708,15 @@ public class ImsManager implements FeatureUpdates {
             mSettingsProxy.putSecureIntSetting(mContext.getContentResolver(),
                     Settings.Secure.RTT_CALLING_MODE + convertRttPhoneId(mPhoneId),
                     defaultRttMode);
-        }
+        }*/
         // Set operation mode to automatic for operators where the UI is hidden
-        if (shallShowRttVisibilitySetting) {
-            Settings.Global.putInt(mContext.getContentResolver(),
-                    "qti.settings.rtt_operation" + convertRttPhoneId(mPhoneId),
-                    1 /* RTT_AUTOMATIC_MODE */);
-        }
+        //if (shallShowRttVisibilitySetting) {
+            //Settings.Global.putInt(mContext.getContentResolver(),
+                    //"qti.settings.rtt_operation" + convertRttPhoneId(mPhoneId),
+                    //1 /* RTT_AUTOMATIC_MODE */);
+        //}
 
-        boolean isRttUiSettingEnabled = mSettingsProxy.getSecureIntSetting(
+        /*boolean isRttUiSettingEnabled = mSettingsProxy.getSecureIntSetting(
                 mContext.getContentResolver(),
                 Settings.Secure.RTT_CALLING_MODE + convertRttPhoneId(mPhoneId), 0) != 0;
 
@@ -2727,8 +2730,36 @@ public class ImsManager implements FeatureUpdates {
         } else {
             setRttConfig(false);
         }
-        return isCarrierSupported && shouldImsRttBeOn;
+        return isCarrierSupported && shouldImsRttBeOn;*/
+
+        logi("update RTT: is carrier enabled: "
+                + isCarrierSupported + "; is active sub present: "
+                + isActiveSubscriptionPresent);
+        int defaultRttMode =
+                getIntCarrierConfig(CarrierConfigManager.KEY_DEFAULT_RTT_MODE_INT);
+        int defaultRttOperationMode =
+                getIntCarrierConfig(CarrierConfigManager.KEY_DEFAULT_RTT_OPERATION_MODE_INT);
+        int rttMode = mSettingsProxy.getSecureIntSetting(mContext.getContentResolver(),
+                Settings.Secure.RTT_CALLING_MODE + convertRttPhoneId(mPhoneId), defaultRttMode);
+        int rttOperationMode = mSettingsProxy.getSecureIntSetting(mContext.getContentResolver(),
+                "dialer_rtt_configuration" + convertRttPhoneId(mPhoneId), defaultRttOperationMode);
+        logi("defaultRttMode = " + defaultRttMode + " , rttMode = " + rttMode);
+        logi("defaultRttOperationMode = " + defaultRttOperationMode + " rttOperationMode = " + rttOperationMode);
+        if (isCarrierSupported || !isActiveSubscriptionPresent) {
+            setRttConfig(true);
+            //if (rttMode == defaultRttMode){
+                mSettingsProxy.putSecureIntSetting(mContext.getContentResolver(),
+                         Settings.Secure.RTT_CALLING_MODE + convertRttPhoneId(mPhoneId), defaultRttMode);
+            //}
+            //if (rttOperationMode == defaultRttOperationMode){
+                mSettingsProxy.putSecureIntSetting(mContext.getContentResolver(),
+                        "dialer_rtt_configuration" + convertRttPhoneId(mPhoneId), defaultRttOperationMode);
+            //}
+            return true;
+        }
+        return false;
     }
+    //[BUG]-Modify end by shaopan.tang
 
     private void setRttConfig(boolean enabled) {
         final int value = enabled ? ProvisioningManager.PROVISIONING_VALUE_ENABLED :
