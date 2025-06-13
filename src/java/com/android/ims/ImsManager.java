@@ -2759,6 +2759,11 @@ public class ImsManager implements FeatureUpdates {
                 mSettingsProxy.putSecureIntSetting(mContext.getContentResolver(),
                         "dialer_rtt_configuration" + convertRttPhoneId(mPhoneId), defaultRttOperationMode);
             //}
+            //[BUG]-Modify begin by shaopan.tang 2025-06-13 FPS-2861 Not possible to perform RTT MO call by pushing a RTT button
+            Settings.Global.putInt(mContext.getContentResolver(),
+                    "qti.settings.rtt_operation" + convertRttPhoneId(mPhoneId),
+                    1 /* RTT_AUTOMATIC_MODE */);
+            //[BUG]-Modify end by shaopan.tang
             return true;
         }
         return false;
