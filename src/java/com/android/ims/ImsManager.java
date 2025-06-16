@@ -2755,6 +2755,12 @@ public class ImsManager implements FeatureUpdates {
                 mSettingsProxy.putSecureIntSetting(mContext.getContentResolver(),
                         "dialer_rtt_configuration" + convertRttPhoneId(mPhoneId), defaultRttOperationMode);
             //}
+
+            //[BUG]-Modify-Begin by shaopan.tang 2025-06-16 FP5V-1017 Not able to perform RTT call
+            Settings.Global.putInt(mContext.getContentResolver(),
+                    "qti.settings.rtt_operation" + convertRttPhoneId(mPhoneId),
+                    1 /* RTT_AUTOMATIC_MODE */);
+            //[BUG]-Modify-End by shaopan.tang
             return true;
         }
         return false;
