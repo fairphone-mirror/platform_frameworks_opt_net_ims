@@ -1969,6 +1969,15 @@ public class ImsManager implements FeatureUpdates {
         }
     }
 
+    public boolean supportSsOverIwlan() {
+        PersistableBundle b = mConfigManager.getConfigForSubId(getSubId());
+        if (b != null) {
+            return b.getBoolean(
+                    "carrier_supports_ut_over_iwlan_bool", false);
+        } else {
+            return false;
+        }
+    }
 
     private void updateUtFeatureValue(CapabilityChangeRequest request) {
         boolean isCarrierSupported = isSuppServicesOverUtEnabledByPlatform();
@@ -1996,19 +2005,35 @@ public class ImsManager implements FeatureUpdates {
             }
         }
         boolean isFeatureOn = isCarrierSupported && isProvisioned;
+        boolean supportUtOverIwlan = supportSsOverIwlan();
 
         log("updateUtFeatureValue: available = " + isCarrierSupported
                 + ", isProvisioned = " + isProvisioned
-                + ", enabled = " + isFeatureOn);
+                + ", enabled = " + isFeatureOn
+                + ", supportUtOverIwlan = " + supportUtOverIwlan);
 
         if (isFeatureOn) {
             request.addCapabilitiesToEnableForTech(
                     MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_UT,
                     ImsRegistrationImplBase.REGISTRATION_TECH_LTE);
+            //[BUG]-Modify-Begin by renjie.zhang FPSW-761
+            if (supportUtOverIwlan) {
+                request.addCapabilitiesToEnableForTech(
+                        MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_UT,
+                        REGISTRATION_TECH_IWLAN);
+            }
+            //[BUG]-Modify-End by renjie.zhang FPSW-761
         } else {
             request.addCapabilitiesToDisableForTech(
                     MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_UT,
                     ImsRegistrationImplBase.REGISTRATION_TECH_LTE);
+            //[BUG]-Modify-Begin by renjie.zhang FPSW-761
+            if (supportUtOverIwlan) {
+                request.addCapabilitiesToDisableForTech(
+                        MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_UT,
+                        REGISTRATION_TECH_IWLAN);
+            }
+            //[BUG]-Modify-End by renjie.zhang FPSW-761
         }
     }
 
